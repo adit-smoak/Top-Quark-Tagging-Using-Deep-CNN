@@ -8,7 +8,7 @@ This project applies modern deep learning techniques to high-energy particle dat
 
 The goal is to enable fast and reliable filtering of collision data streams, potentially applicable to particle detectors like the LHC or the high-luminosity upgrade at CERN.
 
-[YouTube Video Link](https://youtu.be/JDQx7aJyvFw)
+[Paper (First Draft)](https://youtu.be/JDQx7aJyvFw)
 
 ## Dataset
 
@@ -44,29 +44,20 @@ One of the block of the architecture is shown, which contains a residual network
 The entire CNN is built using **MATLAB's Deep Network Designer** for fast prototyping and testing.
 
 ## Key Hyperparameters for training with 90k images
-
+ 
 | Hyperparameter        | Value       | Reason                                         |
 |------------------------|------------|------------------------------------------------|
-| Initial Learn Rate     | 5e-3       | Reduces the risk of overshooting the optimal solution.            |
-| Learn Rate Schedule    | Piecewise  | Allows controlled learning rate decay.         |
-| Learn Rate Decay       | 0.3        | Multiplies learning rate by 0.3 at each decay step. |
-| Learn Rate Drop Period | 4 epochs   | Reduces LR after every 4 epochs.               |
-| L2 Regularization      | 1e-4       | Prevents overfitting by penalizing large weights. |
-| Batch Size             | 64         | Balanced between training speed and VRAM limits. |
-| Max Epochs             | 12         | Prevents overfitting; overfitting after ~14 epochs. |
-| Optimizer              | Adam       | Efficient and adaptive learning optimization.  |
-
-## Key Hyperparameters for training with 60k images
-
-| Hyperparameter        | Value       | Reason                                         |
-|------------------------|------------|------------------------------------------------|
-| Initial Learn Rate     | 1e-2       | Converges at an optimal rate.         |
+| Initial Learn Rate     | 3e-4       | Reduces the risk of overshooting the optimal solution.            |
 | Learn Rate Schedule    | Piecewise  | Allows controlled learning rate decay.         |
 | Learn Rate Decay       | 0.5        | Multiplies learning rate by 0.5 at each decay step. |
-| Learn Rate Drop Period | 5 epochs   | Reduces LR after every 5 epoch.               |
+| Learn Rate Drop Period | 8 epochs   | Reduces LR after every 8 epochs.               |
+| L2 Regularization      | 1e-3       | Prevents overfitting by penalizing large weights. |
 | Batch Size             | 64         | Balanced between training speed and VRAM limits. |
-| Max Epochs             | 20         | Prevents overtraining; plateauing after ~17 epochs. |
+| Max Epochs             | 30         | Total number of passes over the training data. |
 | Optimizer              | Adam       | Efficient and adaptive learning optimization.  |
+| Shuffle Data           | Every epoch | Prevents the network from learning the order of the samples. |
+| Validation Frequency   | Every 100 iterations | Tracks validation accuracy and loss during training. |
+
 
 ## Performance
 
@@ -78,44 +69,39 @@ The entire CNN is built using **MATLAB's Deep Network Designer** for fast protot
 <img width="722" height="486" alt="image" src="https://github.com/user-attachments/assets/fcfce6da-407c-481a-825c-dbabde54161d" />
 
 
-  
-- Achieved **89.4% validation accuracy** using 60k training samples (Epochs were increased to 20 and Learning rate to 1e-2 with 0.5 Decay factor and drop period after every 5 epochs).
-
-  Training vs. Loss Curves
-  <img width="1536" height="794" alt="acc_loss_89dot40_graaph" src="https://github.com/user-attachments/assets/88138f3e-494e-4a58-89e5-95afc6bda04b" />
-  <img width="1915" height="914" alt="confusion_matrix_test_89dot4_acc" src="https://github.com/user-attachments/assets/10f0852a-2315-4764-8a08-1e3f8d65ac2a" />
-
-
 - Suitable for **real-time event filtering** in experimental setups.
 
-## Deployment on FPGA
-Use the HDL Code Generation process when HDL source files are needed for synthesis, simulation, or integration into custom FPGA designs. Use the FPGA Deployment process when deploying and running the trained model directly on supported FPGA boards using MATLAB’s Deep Learning HDL Toolbox.  
-
-HDL code can be generated using `hdl_code_gen.m`  
-
-The model can be deployed on FPGA using `deploy_on_fpga.m`  
-
-Both these files can be found inside `deploy` folder
 ## Folder Structure 
 <pre>
-├── checkpoints/                      # Last 3 training checkpoints  
-├── datasets/                         # Contains Google Drive link for ready-to-use datasets
-├── deploy/                           # Codes to generate HDL code and deploy on FPGA
-    ├── deploy_on_fpga.m              # Code to deploy on FPGA
-    ├── hdl_code_gen.m                # Code to generate the HDL code
-├── image_generation                  # Contains files to generate images for training, validation, and testing  
-    ├── align_img.m                   # function to rotate image for preprocessing  
-    ├── calculate_radial_profile.m    # function to create a radial profile of energy/pT distribution of jet image
-    ├── gen_dataset.m                 # run this function with parquet files downloaded and in the same directory
-    ├── mapping_approach.m            # creates images using my logic of mapping coordinates and performs preprocessing
-    ├── visualize_averaged.m          # see how all the same kind of jets accumulated together would look like
-    ├── visualize_jet.m               # see individual jets  
-├── literature  
-    ├── description.md                # contains a link for the architecture of the model in Miro
-    ├── MATLAB AI Student Challenge Solution.pdf   # Contains the entire documentation about every steps taken and all plots for visualization
-    ├── ytvideo.pptx                  # Contains the PPT slides I showed in the video
-├── model
-    ├── evaluate.m                    # run this to test your model
-    ├── latest_lgraph.mlx             # script to generate a network in Deep Network Designer and analyze dimensions at every stage, run this before training
-    ├── train_network.mlx             # script to train the network and choose hyperparameters
+├── checkpoints/                              # Last 3 training checkpoints (90k jets)
+    ├── net_checkpoint__*.mat                 # checkpoint files saved during training
+    ├── note.txt                              # hyperparameters used to produce these checkpoints
+├── datasets/                                 # Contains Google Drive link for ready-to-use datasets
+    ├── note.md                               # link to preprocessed datasets and the trained model
+├── deploy/                                   # Codes to prepare, export, and benchmark the trained models
+    ├── conversion.m                          # folds BatchNorm and verifies folded vs. original network outputs
+    ├── foldBatchNorm.m                       # function to fold BatchNorm layers into preceding convolution weights
+    ├── insertIdentityConvBeforeReLU.m        # function to insert identity convolutions before ReLUs not fed by a convolution
+    ├── exportNetworkForKeras.m               # function to export layer definitions and weights for rebuilding in Keras
+    ├── exportmodeltoonnx.m                   # exports the trained models to ONNX
+    ├── timing.mlx                            # CPU / GPU inference benchmarking of all 5 models
+├── image_generation/                         # Contains files to generate images, train, and test the models
+    ├── gen_dataset.m                         # run this with parquet files downloaded and in the same directory
+    ├── training_gen.m                        # function to convert parquet jet data into image tensors and normalize them
+    ├── visualize_averaged.m                  # see how all the same kind of jets accumulated together would look like
+    ├── visualize_jet.m                       # see individual jets
+    ├── resnet_training_script.mlx            # script to train ResNet-50
+    ├── resnext50_training_script.mlx         # script to train ResNeXt-50
+    ├── SEResNet50_training_script.mlx        # script to train SE-ResNet-50
+    ├── SEResNeXt50_training_script.mlx       # script to train SE-ResNeXt-50
+    ├── testingScript.mlx                     # script to evaluate the models and export figures
+├── model/                                    # Network definitions generated with Deep Network Designer
+    ├── mymodel.mlx                           # custom architecture
+    ├── resnet50.mlx                          # ResNet-50
+    ├── resnext50.mlx                         # ResNeXt-50
+    ├── se_resnet_50.mlx                      # SE-ResNet-50
+    ├── se_resnext_50.mlx                     # SE-ResNeXt-50
+├── LICENSE
+├── README.md
 </pre>
+ 
