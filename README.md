@@ -8,7 +8,7 @@ This project applies modern deep learning techniques to high-energy particle dat
 
 The goal is to enable fast and reliable filtering of collision data streams, potentially applicable to particle detectors like the LHC or the high-luminosity upgrade at CERN.
 
-[Paper (First Draft)](https://youtu.be/JDQx7aJyvFw)
+[Paper (First Draft)](elsevier_paper_first_version.pdf)
 
 ## Dataset
 
